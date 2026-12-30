@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dunyo oshxonasi 3D</title>
+<meta name="claude:search" content="3D pazandalik o‘yini. O‘yinchi davlat va taom tanlaydi, masalliqlarni tartib bilan qozonga soladi, aralashtiradi va olovdan vaqtida oladi. Cooking game with world cuisines in Uzbek.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light;--bg:#bfe3df;--card:#fffdf8;--ink:#17343a;--hot:#d93d4a;--ok:#1f8a5b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12282d;--card:#1d3a40;--ink:#eef7f4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12282d;--card:#1d3a40;--ink:#eef7f4}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;display:flex;flex-direction:column}
+#scene{flex:1;min-height:280px;position:relative;touch-action:manipulation}
+canvas{display:block}
+#panel{background:var(--card);padding:12px 14px;border-radius:18px 18px 0 0;max-height:46%;overflow:auto;text-align:center}
+h1{font-size:20px;margin:0 0 8px}
+button{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin:4px;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff}
+.step{display:inline-block;margin:3px;padding:3px 8px;border-radius:8px;border:1px solid}
+.done{background:var(--ok);color:#fff}.next{border:3px solid var(--hot);font-weight:700}
+#bar{position:relative;height:22px;background:#8884;border-radius:11px;margin:10px 0;overflow:hidden}
+#zone{position:absolute;left:62%;width:18%;height:100%;background:var(--ok)}
+#pin{position:absolute;width:6px;height:100%;background:var(--hot);left:0}
+#msg{min-height:20px;margin:4px 0}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="panel"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var tr;
+const DATA={
+"🇺🇿 O‘zbekiston":{"Osh":"🫗Yog‘,🥩Go‘sht,🧅Piyoz,🥕Sabzi,🍚Guruch,💧Suv","Sho‘rva":"💧Suv,🥩Go‘sht,🧅Piyoz,🥔Kartoshka,🥕Sabzi","Lag‘mon":"🫗Yog‘,🥩Go‘sht,🧅Piyoz,🫑Qalampir,🍅Pomidor,🍜Ugra"},
+"🇮🇹 Italiya":{"Pitsa":"🫓Xamir,🥫Sous,🧀Pishloq,🍄Qo‘ziqorin,🍅Pomidor","Spagetti":"💧Suv,🧂Tuz,🍝Spagetti,🥫Sous,🧀Pishloq","Rizotto":"🧈Saryog‘,🧅Piyoz,🍚Guruch,💧Suv,🍄Qo‘ziqorin,🧀Pishloq"},
+"🇯🇵 Yaponiya":{"Ramen":"💧Suv,🍜Ugra,🥩Go‘sht,🥚Tuxum,🌿Ko‘kat","Sushi":"🌊Nori,🍚Guruch,🐟Baliq,🥒Bodring","Miso sho‘rva":"💧Suv,🫘Miso,⬜Tofu,🌿Ko‘kat"},
+"🇹🇷 Turkiya":{"Kabob":"🥩Go‘sht,🧅Piyoz,🧂Tuz,🫑Qalampir,🍅Pomidor","Menemen":"🧈Saryog‘,🫑Qalampir,🍅Pomidor,🥚Tuxum,🧂Tuz","Yasmiq sho‘rva":"🧈Saryog‘,🧅Piyoz,🫘Yasmiq,🥕Sabzi,💧Suv"},
+"🇲🇽 Meksika":{"Tako":"🫓Tortilya,🥩Go‘sht,🍅Pomidor,🥬Salat,🧀Pishloq","Guakamole":"🥑Avokado,🧅Piyoz,🍅Pomidor,🍋Limon,🧂Tuz","Kesadilya":"🫓Tortilya,🧀Pishloq,🍗Tovuq,🫑Qalampir"},
+"🇺🇸 AQSh":{"Burger":"🍞Bulochka,🥩Kotlet,🧀Pishloq,🥬Salat,🍅Pomidor","Pankeyk":"🌾Un,🥛Sut,🥚Tuxum,🧈Saryog‘,🍯Asal","Xot-dog":"🍞Bulochka,🌭Sosiska,🥫Ketchup,🧅Piyoz"}};
+const ING={};"g🥩Go‘sht,t🍗Tovuq,b🐟Baliq,d🦐Krevetka,r🍚Guruch,u🌾Un,m🌽Makkajo‘xori,k🥔Kartoshka,p🧅Piyoz,s🥕Sabzi,o🍅Pomidor,q🫑Qalampir,h🌿Ko‘kat,l🫘Loviya,e🥚Tuxum,i🥛Sut,c🧀Pishloq,y🫗Yog‘,w💧Suv,n🥜Yeryong‘oq,z🍌Banan,a🥥Kokos,v🥬Karam,j🍆Baqlajon,x🫓Xamir,f🍎Meva,A🍯Asal,S🍬Shakar,L🍋Limon,B🥒Bodring,Q🍄Qo‘ziqorin".split(",").forEach(x=>ING[x[0]]=x.slice(1));
+`AF Afg‘oniston,Qobuli palov,ygpsr;AL Albaniya,Tave kosi,gryie;DZ Jazoir,Kuskus,ugspw;AD Andorra,Trinxat,vkgy;AO Angola,Muamba,tyqopw;AG Antigua va Barbuda,Fungee,muw;AR Argentina,Empanada,xgpey;AM Armaniston,Dolma,hgrpw;AU Avstraliya,Go‘shtli pirog,xgpu;AT Avstriya,Shnitsel,gueyL;AZ Ozarbayjon,Shoh palov,xrgfy;BS Bagama orollari,Konk salati,dopqL;BH Bahrayn,Machbus,ypbor;BD Bangladesh,Hilsa karri,ypqbw;BB Barbados,Ku-ku va baliq,muwb;BY Belarus,Draniki,kpeuy;BE Belgiya,Vafli,ueiS;BZ Beliz,Guruch va loviya,lapr;BJ Benin,Amiwo,opmtw;BT Butan,Ema datshi,qpcw;BO Boliviya,Saltenya,xgkp;BA Bosniya va Gersegovina,Chevapi,gpx;BW Botsvana,Seswaa,gpwm;BR Braziliya,Feyjoada,lgpwr;BN Bruney,Ambuyat,wub;BG Bolgariya,Banitsa,xcey;BF Burkina-Faso,To,wmho;BI Burundi,Loviya va banan,lpzy;KH Kambodja,Amok,baehw;CM Kamerun,Ndole,hngp;CA Kanada,Putin,kycg;CV Kabo-Verde,Kachupa,mlgpw;CF Markaziy Afrika Respublikasi,Yeryong‘oqli tovuq,tnopw;TD Chad,Bul,uiAw;CL Chili,Pastel de choklo,gpetm;CN Xitoy,Chuchvara,xgvpw;CO Kolumbiya,Bandeja paysa,rlgez;KM Komor orollari,Kokosli baliq,bapor;CG Kongo,Moambe,tnopw;CD Kongo DR,Pondu,hpybw;CR Kosta-Rika,Gallo pinto,plrqh;CI Kot-d‘Ivuar,Attieke,mbopy;HR Xorvatiya,Peka,gkspy;CU Kuba,Ropa vyexa,gpqo;CY Kipr,Xallumi,cyLh;CZ Chexiya,Svichkova,gspiu;DK Daniya,Smorrebrod,xybpe;DJ Jibuti,Skoudehkaris,gpory;DM Dominika,Callaloo,hapw;DO Dominikan Respublikasi,Mangu,zpyc;EC Ekvador,Sevishe,dLpoh;EG Misr,Koshari,rlopy;SV Salvador,Pupusa,mwcl;GQ Ekvatorial Gvineya,Succotash,mloy;ER Eritreya,Zigni,gpqox;EE Estoniya,Mulgikapsad,vgkw;SZ Esvatini,Sishwala,mlwp;ET Efiopiya,Doro vot,pqtew;FJ Fiji,Kokoda,bLapo;FI Finlandiya,Lohikeitto,bkpiw;FR Fransiya,Ratatuy,jpqoy;GA Gabon,Nyembve tovuq,tnqpw;GM Gambiya,Domoda,gnopw;GE Gruziya,Xachapuri,xcey;DE Germaniya,Bratvurst va karam,gvpy;GH Gana,Jollof,yporw;GR Gretsiya,Musaka,jgpoic;GD Grenada,Oil down,atkpw;GT Gvatemala,Pepian,tpoqw;GN Gvineya,Yassa tovuq,tpLyr;GW Gvineya-Bisau,Kaldo,bopLw;GY Gayana,Pepperpot,gqSw;HT Gaiti,Grio,gLqy;HN Gonduras,Baleada,xlch;HU Vengriya,Gulyash,gpqkw;IS Islandiya,Baliq sho‘rva,bkpiw;IN Hindiston,Biryani,ypotr;ID Indoneziya,Nasi goreng,yprde;IR Eron,Qorma sabzi,hpglw;IQ Iroq,Masguf,boLp;IE Irlandiya,Irland ragusi,gpksw;IL Isroil,Shakshuka,ypqoe;JM Yamayka,Aki va baliq,pqofb;JO Iordaniya,Mansaf,igwr;KZ Qozog‘iston,Beshbarmoq,gwxp;KE Keniya,Ugali va sukuma,wmhpo;KI Kiribati,Palusami,hapb;KP Shimoliy Koreya,Nengmyon,wxgBe;KR Janubiy Koreya,Kimchi,vqps;KW Quvayt,Harees,ugwy;KG Qirg‘iziston,Lag‘mon,xgpqo;LA Laos,Larb,gLphr;LV Latviya,Kulrang no‘xat,lgpy;LB Livan,Tabbule,uhopL;LS Lesoto,Papa va moroho,wmhp;LR Liberiya,Palava,hbyqr;LY Liviya,Bazin,uwgoe;LI Lixtenshteyn,Kasknopfle,uecp;LT Litva,Sepelinay,kgpi;LU Lyuksemburg,Judd mat gaardebounen,glkw;MG Madagaskar,Romazava,ghopw;MW Malavi,Nsima va chambo,wmbo;MY Malayziya,Nasi lemak,arneB;MV Maldiv orollari,Mas huni,bapx;ML Mali,Tiguadege na,gnopr;MT Malta,Quyon pishirig‘i,gpoky;MH Marshall orollari,Barramundi kokosda,baLw;MR Mavritaniya,Thieboudienne,byosr;MU Mavrikiy,Dholl puri,ulyw;FM Mikroneziya,Non mevali baliq,fab;MD Moldova,Mamaliga,wmci;MC Monako,Barbajuan,xhcy;MN Mo‘g‘uliston,Buuz,xgpw;ME Chernogoriya,Kachamak,kmci;MA Marokash,Tajin,gpLsw;MZ Mozambik,Piri-piri tovuq,tqLy;MM Myanma,Mohinga,bpwx;NA Namibiya,Kapana,gqpo;NR Nauru,Kokosli baliq,baL;NP Nepal,Dal bhat,lpyr;NL Niderlandiya,Stamppot,kvig;NZ Yangi Zelandiya,Pavlova,eSif;NI Nikaragua,Nacatamal,mgrko;NE Niger,Jollof,yopgr;NG Nigeriya,Egusi,nhqgw;MK Shimoliy Makedoniya,Tavche gravche,lpqy;NO Norvegiya,Forikol,gvw;OM Ummon,Shuva,gqLr;PK Pokiston,Nihari,gpuqw;PW Palau,Baliq sho‘rva,bapw;PS Falastin,Maqluba,jtpsr;PA Panama,Sankocho,tkmhw;PG Papua-Yangi Gvineya,Mumu,gkhaw;PY Paragvay,Sopa paraguaya,mpcei;PE Peru,Seviche,bLpqh;PH Filippin,Adobo,tgpyw;PL Polsha,Pierogi,xkcp;PT Portugaliya,Bakalyau,bkpey;QA Qatar,Saloona,gposw;RO Ruminiya,Sarmale,vgrpo;RU Rossiya,Borsh,wgvkso;RW Ruanda,Isombe,hnjpw;KN Sent-Kits va Nevis,Tuzlangan baliq ragusi,bkpo;LC Sent-Lyusiya,Yashil banan va baliq,zbp;VC Sent-Vinsent,Qovurilgan jackfish,buLy;WS Samoa,Palusami,hapw;SM San-Marino,Piadina,xcoh;ST San-Tome va Prinsipi,Kalulu,bhoyw;SA Saudiya Arabistoni,Kabsa,ytposr;SN Senegal,Thieboudienne,byosvr;RS Serbiya,Plyeskavitsa,gpqx;SC Seyshel orollari,Baliq karri,bpaqw;SL Syerra-Leone,Kassava bargi,hnyqr;SG Singapur,Laksa,daxqw;SK Slovakiya,Halushki,kuec;SI Sloveniya,Potitsa,xnAi;SB Solomon orollari,Poi,kahb;SO Somali,Barias iskukaris,pgsor;ZA JAR,Bobotie,gpfie;SS Janubiy Sudan,Kisra,uwgx;ES Ispaniya,Paelya,yqodr;LK Shri-Lanka,Kottu roti,xtesp;SD Sudan,Ful medames,lwoy;SR Surinam,Pom,tkLo;SE Shvetsiya,Kyottbullar,gpeik;CH Shveytsariya,Fondyu,cLux;SY Suriya,Kibbe,ugpy;TJ Tojikiston,Qurutob,xipoh;TZ Tanzaniya,Pilau,ypgkr;TH Tailand,Pad tay,xdeLn;TL Sharqiy Timor,Batar daan,mlfw;TG Togo,Fufu,kzwgo;TO Tonga,Lu pulu,hgpa;TT Trinidad va Tobago,Dublz,xlBq;TN Tunis,Brik,xbey;TM Turkmaniston,Ichlekli,ugpy;TV Tuvalu,Kokosli baliq,baw;UG Uganda,Matoke,zpow;UA Ukraina,Varenik,xkpi;AE BAA,Lukaymat,uwyA;GB Buyuk Britaniya,Fish and chips,kbuy;UY Urugvay,Chivito,xgcoe;VU Vanuatu,Lap lap,zahg;VA Vatikan,Fettuchine,ueci;VE Venesuela,Arepa,mwcg;VN Vyetnam,Fo,wgpxh;YE Yaman,Saltah,gohqw;ZM Zambiya,Nshima,wmhp;ZW Zimbabve,Sadza,wmhop`.split(";").forEach(r=>{const[n,d,c]=r.split(",");const f=String.fromCodePoint(...[0,1].map(i=>127397+n.charCodeAt(i)));DATA[f+" "+n.slice(3)]={[d]:[...c].map(x=>ING[x]).join(",")}});
+"UZ Manti xgpw;IT Lazanya xgoc;JP Onigiri rbh;TR Pide xgqc;MX Enchilada xtoqc;US Barbekyu gpoA;CN Qovurilgan guruch repsy;IN Dal lpoyw;FR Krep uieS;DE Kartoshka salati kpehy;RU Blini uieyS;KZ Bovursoq uiyS;KG Manti xgpw;TJ Osh ygpsrw;KR Bibimbap rgshe;TH Tom yam dqLhw;ES Tortilya kepy;GB Pankeyk uie;BR Brigadeyro icS;EG Falafel lphy;GR Grek salati oBqcy;GE Xinkali xgpw;VN Bahor rulosi rdsBh;AZ Dovga irhe".split(";").forEach(x=>{const a=x.split(" "),c=a.pop(),n=a.shift(),f=String.fromCodePoint(...[0,1].map(i=>127397+n.charCodeAt(i))),k=Object.keys(DATA).find(k=>k.startsWith(f));DATA[k][a.join(" ")]=[...c].map(y=>ING[y]).join(",")});
+const COL={"🥩":0x9b3b35,"🧅":0xe8d9a8,"🥕":0xf07d22,"🍚":0xfaf6e8,"💧":0x4db4e8,"🍅":0xe0342f,"🧀":0xf5c73d,"🥔":0xc9a266,"🫑":0x3f9b45,"🥬":0x6cc04a,"🌿":0x2f8f4e,"🥑":0x5e7d2c,"🥚":0xf6ead8,"🍄":0xb08b6e,"🥒":0x4c9a3b,"🐟":0xf08a6c,"🍜":0xf2d37a,"🍝":0xf2d37a,"🍞":0xd8913f,"🫓":0xe5c07e};
+const EXTRA="🍫Shokolad,🍌Banan,🍓Qulupnay,🍦Muzqaymoq,🧦Paypoq".split(",");
+const $=s=>document.querySelector(s),panel=$("#panel"),box=$("#scene");
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100),ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;box.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x556677,.8));
+const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(3,8,5);sun.castShadow=true;scene.add(sun);
+function mesh(g,c,x=0,y=0,z=0,p=scene){const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.6}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const Cy=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,32),Bx=(a,b,c)=>new THREE.BoxGeometry(a,b,c),Sp=r=>new THREE.SphereGeometry(r,16,12);
+const counter=mesh(Bx(11,.6,6),0xc98d52,0,-.3,0),wallM=mesh(Bx(11,3,.3),0xf4f1ea,0,1.2,-3.2);
+for(let i=-5;i<=5;i++)mesh(Bx(.03,3,.02),0x9cc,i,1.2,-3.04);
+mesh(Cy(1.6,1.6,.15),0x333b40,0,.08,-1);
+const fire=[];for(let i=0;i<10;i++){const a=i*.628;fire.push(mesh(new THREE.ConeGeometry(.12,.4,8),0xff8a1e,Math.cos(a)*1.35,.3,-1+Math.sin(a)*1.35));}
+const pot=new THREE.Group();pot.position.set(0,.2,-1);scene.add(pot);
+const wall=mesh(new THREE.CylinderGeometry(1.3,1.1,1,32,1,true),0x56656d,0,.55,0,pot);wall.material.side=2;
+mesh(Cy(1.1,1.1,.1),0x3c474d,0,.08,0,pot);
+[-1.45,1.45].forEach(x=>mesh(Bx(.4,.12,.3),0x222222,x,.9,0,pot));
+const food=new THREE.Group();pot.add(food);
+const spoon=new THREE.Group();mesh(Cy(.07,.07,1.8),0x8a5a2b,0,.9,0,spoon);mesh(Sp(.2),0x8a5a2b,0,0,0,spoon);spoon.visible=false;pot.add(spoon);
+const items=new THREE.Group();scene.add(items);
+function label(t){const c=document.createElement("canvas");c.width=256;c.height=160;const x=c.getContext("2d");x.textAlign="center";x.font="84px serif";x.fillText(t.e,128,86);x.font="bold 32px system-ui";x.lineWidth=7;x.strokeStyle="#fff";const nm=tr?tr(t.n):t.n;x.strokeText(nm,128,140);x.fillStyle="#17343a";x.fillText(nm,128,140);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(1.3,.82,1);return s}
+const parse=s=>{const e=Array.from(new Intl.Segmenter().segment(s))[0].segment;return{e,n:s.slice(e.length)}};
+let st={},fly=[];
+function clear(g){while(g.children.length)g.remove(g.children[0])}
+function reset(){clear(items);clear(food);fly=[];spoon.visible=false;st={}}
+function btn(t,f,c){const b=document.createElement("button");b.textContent=t;b.onclick=f;if(c)b.className=c;panel.appendChild(b);return b}
+function screen(h){panel.innerHTML="<h1>"+h+"</h1>"}
+const guest=new THREE.Group();guest.position.set(-2.7,0,-2.2);scene.add(guest);
+const shirt=mesh(Cy(.3,.55,1.2),0x3366cc,0,.6,0,guest);mesh(Sp(.4),0xf0c29a,0,1.55,0,guest);[-.14,.14].forEach(x=>mesh(Sp(.05),0x222222,x,1.62,.38,guest));
+let order=null,money=0,served=0,own={};
+try{const v=JSON.parse(localStorage.getItem("oshxona"));if(v){money=v.money;served=v.served;own=v.own}}catch(e){}
+const save=()=>{try{localStorage.setItem("oshxona",JSON.stringify({money,served,own}))}catch(e){}};
+const level=()=>1+(served/3|0),limit=()=>Math.max(30,65-level()*5),zone=()=>own.pot?[.56,.84]:[.62,.8];
+let ac;function beep(f,d=.1,type="sine",at=0){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const hud=document.createElement("div");hud.style.cssText="position:absolute;top:8px;left:8px;background:var(--card);border-radius:10px;padding:5px 10px;font-weight:700;pointer-events:none";box.appendChild(hud);
+const queue=[-4,-4.9,-5.8].map(x=>{const g=new THREE.Group();g.position.set(x,0,-2.5);mesh(Cy(.25,.45,1),0x777799,0,.5,0,g);mesh(Sp(.32),0xf0c29a,0,1.3,0,g);scene.add(g);return g});
+const decor=new THREE.Group();[2.8,3.8].forEach(x=>{mesh(Cy(.25,.18,.4),0xb5562f,x,.2,-2.3,decor);mesh(Sp(.4),0x2f8f4e,x,.7,-2.3,decor)});scene.add(decor);
+const plate=new THREE.Group();plate.position.set(-2.6,.05,-.9);mesh(Cy(.6,.45,.1),0xffffff,0,0,0,plate);const meal=mesh(Sp(.35),0xd8913f,0,.2,0,plate);scene.add(plate);
+let face=null;function mood(e){if(face)guest.remove(face);face=null;if(e){face=label({e,n:""});face.position.y=2.5;guest.add(face)}}
+const DRINKS=["🍵 Choy","🧃 Sharbat","🥛 Ayron"];
+const glass=new THREE.Group();glass.position.set(-1.9,.3,-.2);const liquid=mesh(Cy(.2,.16,.5),0xc98d52,0,0,0,glass);scene.add(glass);
+function daily(){const t=new Date().toDateString();if(own.day!==t){own.day=t;own.n=0}return own.n}
+function paint(){counter.material.color.set(own.counter||"#c98d52");wallM.material.color.set(own.wall||"#f4f1ea")}paint();
+function bonus(o,stars){let sum=0,txt="";daily();own.n++;
+if(o.drink===o.picked){sum+=5000;txt+=" Ichimlik to‘g‘ri: +5000."}else txt+=" Ichimlik noto‘g‘ri."
+if(o.vip){if(stars===3&&!st.err){sum+=100000;txt+=" Maxsus mijoz mukofoti: +100000!"}else txt+=" Maxsus mijoz mukofot bermadi."}
+if(own.n===5){sum+=50000;txt+=" Kunlik vazifa bajarildi: +50000!"}return{sum,txt}}
+function customer(){reset();dirt.visible=false;glass.visible=false;const pick1=a=>a[Math.random()*a.length|0],k=pick1(Object.keys(DATA)),d=pick1(Object.keys(DATA[k])),drink=pick1(DRINKS),vip=served%5===4?pick1(["👑","🧐"]):"";order={k,d,drink,vip,t:0};guest.visible=true;guest.position.x=-7;guest.rotation.y=0;shirt.material.color.setHSL(Math.random(),.6,.5);if(vip){shirt.material.color.set("#d4a017");mood(vip)}
+screen("🗣️ “Menga "+d+" va "+drink.slice(3).toLowerCase()+" bering.”");panel.insertAdjacentHTML("beforeend",`<div id="msg">${k}${vip?". "+vip+" Maxsus mijoz!":""}<br>Kunlik vazifa: ${Math.min(daily(),5)}/5 mijoz (+50000)</div>`);
+btn("Qabul qilish",drinks,"go");btn("Do‘kon",shop);btn("🛒 Bozor",market);btn("📖 Retseptlar",book);btn("🎨 Bezak",colors);btn("Erkin rejim",countries)}
+function drinks(){screen("Qaysi ichimlikni quyasiz?");DRINKS.forEach(n=>btn(n,()=>{order.picked=n;order.t=Date.now();beep(600,.2);start(order.k,order.d);if(order.vip)mood(order.vip);glass.visible=true;liquid.material.color.set(["#8a4b14","#ff9b1a","#ffffff"][DRINKS.indexOf(n)])}))}
+function book(){reset();const b=own.book||{},keys=Object.keys(b);screen("Retseptlar kitobi: "+keys.length+" ta taom, "+new Set(keys.map(x=>x.split("|")[0])).size+" ta davlat");btn("Mijozlarga qaytish",customer,"go");keys.forEach(x=>panel.insertAdjacentHTML("beforeend",`<div>✅ ${x.replace("|",": ")} (${b[x]} marta)</div>`))}
+function colors(){screen("Oshxona rangi");[["wall","Devor"],["counter","Stol"]].forEach(([key,n])=>{panel.insertAdjacentHTML("beforeend",`<div>${n}</div>`);["#f4f1ea","#c98d52","#7fb7d9","#f2a7b5","#8fbf7f","#5a4a78"].forEach(c=>{const b=btn(" ",()=>{own[key]=c;save();paint()});b.style.background=c;b.style.width="44px"})});panel.insertAdjacentHTML("beforeend","<br>");btn("Mijozlarga qaytish",customer,"go")}
+const SHOP=[["pot","Yaxshi qozon (yashil joy kengroq)",30000],["knife","O‘tkir pichoq (bir bosishda kesadi)",20000],["decor","Gullar (choychaqa +5000)",25000]];
+const DECO="🫖 Choynak,🍵 Piyola,🍽️ Likopcha,🥄 Qoshiq,🔪 Pichoqlar to‘plami,🍳 Tova,🧂 Tuzdon,🥛 Stakan,🧃 Sharbat,☕ Kofe,🎂 Tort,🧁 Keks,🍞 Non,🍯 Asal ko‘zasi,🧺 Savat,🧊 Muzlatkich,🕰️ Soat,🖼️ Rasm,💡 Chiroq,🕯️ Sham,🎈 Shar,🚩 Bayroq,📺 Televizor,📻 Radio,🎸 Gitara,🪑 Stul,🛋️ Divan,🪞 Ko‘zgu,🪟 Deraza,🌵 Kaktus,🌹 Atirgul,🌷 Lola,🌴 Palma,🐠 Akvarium,🐈 Mushuk,🦜 To‘tiqush,🏆 Kubok,🏅 Medal,🌍 Globus,📚 Kitoblar,☎️ Telefon,🧹 Supurgi,🧼 Sovun,🪣 Chelak,⛲ Favvora,🌟 Yulduz,👑 Toj".split(",");
+DECO.forEach((t,i)=>SHOP.push(["x"+i,t,5000+i*1000]));
+SHOP.push(["helper","Yordamchi oshpaz (o‘zi to‘g‘raydi)",60000]);
+const wallG=new THREE.Group();scene.add(wallG);
+function showOwned(){clear(wallG);DECO.forEach((t,i)=>{if(!own["x"+i])return;const sp=label({e:t.split(" ")[0],n:""});sp.scale.set(.85,.54,1);sp.position.set(-4.4+(i%12)*.8,2.5-(i/12|0)*.55,-2.9);wallG.add(sp)})}
+showOwned();
+const extras=()=>Object.keys(own).filter(k=>k[0]==="x").length;
+function shop(){const y=panel.scrollTop;reset();screen("Do‘kon ("+SHOP.length+" ta narsa): "+money+" so‘m");btn("Mijozlarga qaytish",customer,"go");panel.insertAdjacentHTML("beforeend","<p>Har bir bezak choychaqani 200 so‘mga oshiradi.</p>");SHOP.forEach(([id,n,c])=>{const b=btn(own[id]?"✅ "+n:n+": "+c+" so‘m",()=>{if(money>=c){money-=c;own[id]=1;save();showOwned();beep(880,.2);shop()}else b.textContent="Pul yetmaydi: "+c+" so‘m kerak"});b.disabled=!!own[id]});panel.scrollTop=y}
+function chop(g){st.mode="chop";let n=0;const need=own.knife?1:3,t=g.userData.t;g.position.set(2.7,0,-.4);screen("To‘g‘rang: "+t.e+" "+t.n);const b=btn("🔪 Kesish",()=>{beep(180,.07,"square");g.children[1].scale.multiplyScalar(.82);g.children[1].rotation.y+=.8;if(++n>=need){g.userData.cut=true;st.mode="add";pick(g)}},"go")}
+function countries(){reset();glass.visible=false;order=null;guest.visible=false;mood();screen("Qaysi davlat ovqatini pishirasiz?");btn("🧾 Mijoz buyurtmalari",customer,"go");const q=document.createElement("input");q.placeholder="Davlat yoki taomni qidiring";q.style.cssText="width:100%;font:inherit;padding:10px;border-radius:10px;border:2px solid";panel.appendChild(q);const all=Object.keys(DATA).sort((a,b)=>a.slice(5).localeCompare(b.slice(5))).map(k=>[btn(k,()=>dishes(k)),(k+" "+Object.keys(DATA[k]).join(" ")).toLowerCase().replace(/[‘’']/g,"")]);q.oninput=()=>{const v=q.value.toLowerCase().replace(/[‘’']/g,"");all.forEach(([b,t])=>b.hidden=!(t+b.textContent.toLowerCase()).includes(v))}}
+function dishes(k){reset();order=null;guest.visible=false;screen(k+": taomni tanlang");Object.keys(DATA[k]).forEach(d=>btn(d,()=>start(k,d),"go"));btn("Orqaga",countries)}
+function start(k,d){reset();dirt.visible=false;guest.visible=!!order;mood();st={k,d,list:DATA[k][d].split(",").map(parse),i:0,err:0,mode:"add"};
+const have=st.list.map(a=>a.n),all=st.list.concat(EXTRA.slice().sort(()=>Math.random()-.5).slice(0,8-st.list.length>1?8-st.list.length:2).map(parse).filter(a=>!have.includes(a.n))).sort(()=>Math.random()-.5);
+all.forEach((t,i)=>{const g=new THREE.Group(),c=COL[t.e]||0xb77fd1,per=4,row=Math.floor(i/per),cnt=Math.min(per,all.length-row*per);
+g.position.set((i%per-(cnt-1)/2)*1.45,0,1+row*1.15);
+mesh(Cy(.45,.35,.18),0xffffff,0,.1,0,g);mesh(t.e==="💧"?Cy(.22,.22,.5):Sp(.28),c,0,.42,0,g);
+const l=label(t);l.position.y=1;g.add(l);g.userData={t,c};items.add(g)});addUI("Retsept tartibida masalliq tugmasini bosing.")}
+function addUI(m){screen(st.d);items.children.forEach(g=>btn(g.userData.t.e+" "+g.userData.t.n,()=>pick(g)));panel.insertAdjacentHTML("beforeend","<br>");st.list.forEach((a,i)=>{panel.insertAdjacentHTML("beforeend",`<span class="step ${i<st.i?"done":i==st.i?"next":""}">${i+1}. ${a.e} ${a.n}</span>`)});panel.insertAdjacentHTML("beforeend",`<div id="msg">${m}</div>`);btn("Taomlar ro‘yxati",()=>dishes(st.k))}
+const ray=new THREE.Raycaster();
+ren.domElement.addEventListener("pointerdown",ev=>{if(st.mode!=="add")return;const r=ren.domElement.getBoundingClientRect();
+let best=null,min=80;items.children.forEach(o=>{const v=o.position.clone();v.y+=.65;v.project(cam);const dist=Math.hypot((v.x+1)/2*r.width-(ev.clientX-r.left),(1-v.y)/2*r.height-(ev.clientY-r.top));if(dist<min){min=dist;best=o}});if(best)pick(best)});
+function pick(g){if(st.mode!=="add"||g.parent!==items)return;const need=st.list[st.i];
+if(g.userData.t.n!==need.n){st.err++;addUI("Hozir bu emas. Kerakli: "+need.e+" "+need.n);return}
+if(stock(need.n)<1){noStock(need);return}if("🥩🍗🐟🧅🥕🍅🫑🥔🌿🥬🍆🥒🍄🥑🍌🥓".includes(need.e)&&!g.userData.cut&&!own.helper){chop(g);return}own.stock[need.n]=stock(need.n)-1;save();beep(420,.15);items.remove(g);scene.add(g);fly.push({g,from:g.position.clone(),p:0,c:g.userData.c,run:st});st.i++;
+if(st.i<st.list.length)addUI("Zo‘r! Keyingisi.");else{clear(items);stir()}}
+function stir(){st.mode="stir";let n=0;spoon.visible=true;screen("Aralashtiring");const b=btn("🥄 Aralashtirish 0/8",()=>{n++;st.spin=(st.spin||0)+Math.PI*1.5;beep(260,.12,"triangle");b.textContent="🥄 Aralashtirish "+n+"/8";if(n>=8)cook()},"go")}
+function cook(){st.mode="cook";st.heat=0;spoon.visible=false;screen("Yashil joyga kelganda olovdan oling");panel.insertAdjacentHTML("beforeend",'<div id="bar"><div id="zone"></div><div id="pin"></div></div>');const[lo,hi]=zone();$("#zone").style.left=lo*100+"%";$("#zone").style.width=(hi-lo)*100+"%";btn("🔥 Olovdan olish",serve,"go")}
+function serve(){if(st.mode!=="cook")return;const h=st.heat,[lo,hi]=zone();st.mode="end";
+let s=h>=lo&&h<=hi?3:h>=lo-.22&&h<=hi+.15?2:1;if(st.err>1)s=Math.max(1,s-1);
+const note=h<lo?"Xom qoldi.":h>hi?"Kuyib ketdi.":"Aynan vaqtida!";if(h>hi+.15)food.children.forEach(m=>m.material.color.multiplyScalar(.3));
+screen(st.d+" tayyor! "+"⭐".repeat(s));panel.insertAdjacentHTML("beforeend",`<div id="msg">${note} Xatolar: ${st.err}</div>`);
+(s>1?[523,659,784]:[300,220]).forEach((f,i)=>beep(f,.25,"sine",i*.15));
+const k=st.k,d=st.d;if(s>1){own.book=own.book||{};const key=k+"|"+d;own.book[key]=(own.book[key]||0)+1;save()}if(order&&order.k===k&&order.d===d){const tip=Date.now()-order.t<limit()*1000?(own.decor?10000:5000)+extras()*200:0,pay=s*10000+tip;const extra=bonus(order,s);money+=pay+extra.sum;served++;save();order=null;st.ate=0;mood(s==3?"😋":s==2?"🙂":"😖");
+$("#msg").textContent+=" +"+pay+" so‘m"+(tip?" (choychaqa bilan)":"")+"."+extra.txt;btn("🧽 Idishni yuvish",wash);btn("Keyingi mijoz",customer,"go");btn("Do‘kon",shop);return}
+btn("Yana pishirish",()=>start(k,d),"go");btn("Boshqa taom",()=>dishes(k));btn("Boshqa davlat",countries)}
+function resize(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h);cam.aspect=w/h;const f=Math.max(1,1.25/cam.aspect);cam.position.set(0,6*f,7.5*f);cam.lookAt(0,0,.3);cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(box);
+let last=0;
+function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;
+fly=fly.filter(f=>{if(f.run!==st){scene.remove(f.g);return false}f.p+=dt*2;const p=Math.min(f.p,1);f.g.position.lerpVectors(f.from,new THREE.Vector3(0,.6,-1),p);f.g.position.y+=Math.sin(p*Math.PI)*2;
+if(p<1)return true;scene.remove(f.g);for(let i=0;i<9;i++){const a=Math.random()*6.3,r=Math.random()*.9;mesh(Sp(.16),f.c,Math.cos(a)*r,.25+food.children.length*.006,Math.sin(a)*r,food)}return false});
+if(st.spin>0){const d=Math.min(st.spin,dt*9);st.spin-=d;food.rotation.y+=d;const a=food.rotation.y;spoon.position.set(Math.cos(a)*.6,.3,Math.sin(a)*.6);spoon.rotation.z=-.3}
+const hot=st.mode==="cook";
+if(hot){st.heat+=dt*Math.min(.3,.19+level()*.01);const p=$("#pin");if(p)p.style.left=Math.min(st.heat,1)*98+"%";if(st.heat>=1)serve()}
+fire.forEach((f,i)=>{f.visible=hot;f.scale.y=1+Math.sin(t/80+i)*.4});
+if(guest.position.x<-2.7)guest.position.x=Math.min(-2.7,guest.position.x+dt*3.5);
+const eating=st.mode==="end"&&st.ate!==undefined;plate.visible=eating;if(eating){st.ate+=dt;meal.scale.setScalar(Math.max(.01,1-st.ate/3))}
+guest.position.y=guest.position.x<-2.7||eating?Math.abs(Math.sin(t/130))*.15:0;
+if(!guest.visible)mood();queue.forEach((g,i)=>g.visible=!!order&&i<level()-1);decor.visible=!!own.decor;
+if(st.mode==="cook"&&Math.random()<dt*9)beep(90+Math.random()*120,.08);
+const left=order&&order.t?Math.max(0,limit()-(Date.now()-order.t)/1000|0):null;
+const info="Bosqich "+level()+", "+money+" so‘m"+(left===null?"":", ⏱ "+left);if(hud.textContent!==info)hud.textContent=info;
+ren.render(scene,cam);requestAnimationFrame(loop)}
+const W=`Qaysi davlat ovqatini pishirasiz?|Блюдо какой страны готовим?|Which country’s food will you cook?
+Davlat yoki taomni qidiring|Поиск страны или блюда|Search country or dish
+Qaysi ichimlikni quyasiz?|Какой напиток нальёте?|Which drink will you pour?
+Mijoz buyurtmalari|Заказы клиентов|Customer orders
+Mijozlarga qaytish|Назад к клиентам|Back to customers
+Taomlar ro‘yxati|Список блюд|Dish list
+taomni tanlang|выберите блюдо|choose a dish
+Retsept tartibida masalliq tugmasini bosing.|Нажимайте продукты по порядку рецепта.|Tap ingredients in recipe order.
+Zo‘r! Keyingisi.|Отлично! Дальше.|Great! Next.
+Hozir bu emas. Kerakli|Не этот. Нужен|Not that one. Needed
+To‘g‘rang|Нарежьте|Chop
+Kesish|Резать|Cut
+Aralashtiring|Перемешайте|Stir
+Aralashtirish|Мешать|Stir
+Yashil joyga kelganda olovdan oling|Снимите с огня в зелёной зоне|Take it off the heat in the green zone
+Olovdan olish|Снять с огня|Take off heat
+tayyor|готово|is ready
+Aynan vaqtida!|Точно вовремя!|Perfect timing!
+Xom qoldi.|Сыровато.|Undercooked.
+Kuyib ketdi.|Подгорело.|Burnt.
+Xatolar|Ошибки|Mistakes
+choychaqa bilan|с чаевыми|with tip
+Ichimlik to‘g‘ri|Напиток верный|Right drink
+Ichimlik noto‘g‘ri|Напиток неверный|Wrong drink
+Maxsus mijoz mukofot bermadi|Особый гость не дал награду|Special guest gave no reward
+Maxsus mijoz mukofoti|Награда особого гостя|Special guest reward
+Maxsus mijoz|Особый гость|Special guest
+Kunlik vazifa bajarildi|Задание дня выполнено|Daily task done
+Kunlik vazifa|Задание дня|Daily task
+Yana pishirish|Готовить ещё|Cook again
+Boshqa taom|Другое блюдо|Another dish
+Boshqa davlat|Другая страна|Another country
+Keyingi mijoz|Следующий клиент|Next customer
+Orqaga|Назад|Back
+Qabul qilish|Принять|Accept
+Do‘kon|Магазин|Shop
+Retseptlar kitobi|Книга рецептов|Recipe book
+Retseptlar|Рецепты|Recipes
+Oshxona rangi|Цвет кухни|Kitchen colour
+Bezak|Дизайн|Decor
+Erkin rejim|Свободный режим|Free mode
+Har bir bezak choychaqani 200 so‘mga oshiradi.|Каждое украшение даёт +200 к чаевым.|Each decoration adds 200 to tips.
+Pul yetmaydi|Не хватает денег|Not enough money
+kerak|нужно|needed
+Yaxshi qozon (yashil joy kengroq)|Хороший казан (шире зелёная зона)|Good pot (wider green zone)
+O‘tkir pichoq (bir bosishda kesadi)|Острый нож (режет с одного нажатия)|Sharp knife (cuts in one tap)
+Yordamchi oshpaz (o‘zi to‘g‘raydi)|Помощник повара (режет сам)|Kitchen helper (chops for you)
+Gullar (choychaqa +5000)|Цветы (чаевые +5000)|Flowers (tip +5000)
+ta narsa|товаров|items
+ta davlat|стран|countries
+ta taom|блюд|dishes
+marta|раз|times
+Devor|Стена|Wall
+Stol|Стол|Counter
+Bosqich|Уровень|Level
+mijoz|клиентов|customers
+Menga|Мне, пожалуйста,|I’d like
+bering||please
+va|и|and
+choy|чай|tea
+sharbat|сок|juice
+ayron|айран|ayran
+Choy|Чай|Tea
+Sharbat|Сок|Juice
+Ayron|Айран|Ayran
+so‘m|сум|soum
+Sozlamalar|Настройки|Settings
+Til|Язык|Language
+Hamma narsani o‘chirish|Удалить всё|Erase everything
+Pul, buyumlar va retseptlar o‘chadi. Ishonchingiz komilmi?|Деньги, вещи и рецепты удалятся. Вы уверены?|Money, items and recipes will be erased. Are you sure?
+Ha, o‘chirilsin|Да, удалить|Yes, erase
+Yo‘q|Нет|No`.split("\n").map(x=>x.split("|"));
+const add=(list,ru,en)=>{const a=ru.split(","),b=en.split(",");list.forEach((u,i)=>W.push([u,a[i],b[i]]))};
+add(Object.values(ING).concat("Kotlet,Bulochka,Sosiska,Ketchup,Pomidor,Spagetti,Sous,Nori,Miso,Tofu,Yasmiq,Tortilya,Salat,Avokado,Tuz,Saryog‘,Ugra,Kartoshka,Shokolad,Qulupnay,Muzqaymoq,Paypoq".split(",")).map(x=>x.replace(/^[^A-Z]+/,"")),
+"Мясо,Курица,Рыба,Креветки,Рис,Мука,Кукуруза,Картофель,Лук,Морковь,Помидор,Перец,Зелень,Фасоль,Яйцо,Молоко,Сыр,Масло,Вода,Арахис,Банан,Кокос,Капуста,Баклажан,Тесто,Фрукты,Мёд,Сахар,Лимон,Огурец,Грибы,Котлета,Булочка,Сосиска,Кетчуп,Помидор,Спагетти,Соус,Нори,Мисо,Тофу,Чечевица,Тортилья,Салат,Авокадо,Соль,Сливочное масло,Лапша,Картофель,Шоколад,Клубника,Мороженое,Носок",
+"Meat,Chicken,Fish,Shrimp,Rice,Flour,Corn,Potato,Onion,Carrot,Tomato,Pepper,Herbs,Beans,Egg,Milk,Cheese,Oil,Water,Peanut,Banana,Coconut,Cabbage,Eggplant,Dough,Fruit,Honey,Sugar,Lemon,Cucumber,Mushroom,Patty,Bun,Sausage,Ketchup,Tomato,Spaghetti,Sauce,Nori,Miso,Tofu,Lentils,Tortilla,Lettuce,Avocado,Salt,Butter,Noodles,Potato,Chocolate,Strawberry,Ice cream,Sock");
+add(DECO.map(x=>x.slice(x.indexOf(" ")+1)),
+"Чайник,Пиала,Тарелка,Ложка,Набор ножей,Сковорода,Солонка,Стакан,Сок,Кофе,Торт,Кекс,Хлеб,Кувшин мёда,Корзина,Холодильник,Часы,Картина,Лампа,Свеча,Шарик,Флаг,Телевизор,Радио,Гитара,Стул,Диван,Зеркало,Окно,Кактус,Роза,Тюльпан,Пальма,Аквариум,Кошка,Попугай,Кубок,Медаль,Глобус,Книги,Телефон,Метла,Мыло,Ведро,Фонтан,Звезда,Корона",
+"Teapot,Tea bowl,Plate,Spoon,Knife set,Frying pan,Salt shaker,Glass,Juice,Coffee,Cake,Cupcake,Bread,Honey pot,Basket,Fridge,Clock,Picture,Lamp,Candle,Balloon,Flag,TV,Radio,Guitar,Chair,Sofa,Mirror,Window,Cactus,Rose,Tulip,Palm,Aquarium,Cat,Parrot,Trophy,Medal,Globe,Books,Phone,Broom,Soap,Bucket,Fountain,Star,Crown");
+function stock(n){own.stock=own.stock||{};return own.stock[n]===undefined?5:own.stock[n]}
+function buy(n){if(money>=10000)money-=10000;else if(stock(n)>0)return false;own.stock[n]=stock(n)+5;save();beep(880,.15);return true}
+function noStock(a){addUI("Masalliq tugadi: "+a.e+" "+a.n);btn("🛒 5 ta sotib olish: 10000 so‘m (pul bo‘lmasa bepul)",()=>{buy(a.n);addUI("Endi solishingiz mumkin.")},"go")}
+function market(){const y=panel.scrollTop;reset();screen("Bozor: "+money+" so‘m");btn("Mijozlarga qaytish",customer,"go");panel.insertAdjacentHTML("beforeend","<p>5 ta masalliq: 10000 so‘m. Tugagan bo‘lsa va pul yetmasa, bepul.</p>");const seen=new Set();Object.values(DATA).forEach(c=>Object.values(c).forEach(l=>l.split(",").map(parse).forEach(a=>{if(seen.has(a.n))return;seen.add(a.n);btn(a.e+" "+a.n+": "+stock(a.n),()=>{if(buy(a.n))market()})})));panel.scrollTop=y}
+const dirt=mesh(Cy(.4,.4,.03),0x7a5230,0,.08,0,plate);dirt.visible=false;
+function wash(){if(st.washed)return;st.washed=true;st.ate=10;let n=0;dirt.visible=true;dirt.scale.set(1,1,1);const run=st;screen("Likopchani yuving");const b=btn("🧽 Yuvish 0/5",()=>{n++;beep(500+n*60,.1,"triangle");dirt.scale.set(1-n/5||.01,1,1-n/5||.01);b.textContent="🧽 Yuvish "+n+"/5";if(n>=5&&st===run){dirt.visible=false;money+=3000;save();screen("Likopcha toza! +3000 so‘m");btn("Keyingi mijoz",customer,"go")}},"go")}
+const hint=document.createElement("div");hint.style.cssText="position:absolute;bottom:8px;left:8px;right:8px;background:var(--card);border:2px solid var(--hot);border-radius:10px;padding:6px;text-align:center;font-weight:700;pointer-events:none";box.appendChild(hint);
+const TIPS={add:"👉 Qizil ramkadagi masalliq tugmasini bosing",chop:"👉 Kesish tugmasini bosing",stir:"👉 Aralashtirish tugmasini 8 marta bosing",cook:"👉 Ko‘rsatkich yashil joyga kelganda olovdan oling",end:"👉 Idishni yuving yoki keyingi mijozni chaqiring"};
+setInterval(()=>{if(st.mode==="end"&&!own.tut)st.lesson=true;let t=own.tut&&!st.lesson?"":TIPS[st.mode]||(order?"👉 Qabul qilishni bosing va ichimlikni tanlang":"");if(st.mode==="end"&&!own.tut){own.tut=1;save()}if(t&&tr)t=tr(t);hint.hidden=!t;if(hint.textContent!==t)hint.textContent=t},300);
+W.push(..."Bozor|Рынок|Market\nMasalliq tugadi|Продукт закончился|Out of stock\n5 ta sotib olish: 10000 so‘m (pul bo‘lmasa bepul)|Купить 5 шт.: 10000 сум (без денег бесплатно)|Buy 5: 10000 soum (free if you have no money)\nEndi solishingiz mumkin.|Теперь можно добавить.|You can add it now.\n5 ta masalliq: 10000 so‘m. Tugagan bo‘lsa va pul yetmasa, bepul.|5 продуктов: 10000 сум. Если закончились и не хватает денег, бесплатно.|5 ingredients: 10000 soum. Free if you run out and cannot pay.\nLikopchani yuving|Помойте тарелку|Wash the plate\nLikopcha toza!|Тарелка чистая!|The plate is clean!\nIdishni yuvish|Помыть посуду|Wash the dish\nYuvish|Мыть|Wash\nO‘rgatuvchi rejim|Обучение|Tutorial\n👉 Qizil ramkadagi masalliq tugmasini bosing|👉 Нажмите продукт в красной рамке|👉 Tap the ingredient in the red frame\n👉 Kesish tugmasini bosing|👉 Нажмите «Резать»|👉 Tap Cut\n👉 Aralashtirish tugmasini 8 marta bosing|👉 Нажмите «Мешать» 8 раз|👉 Tap Stir 8 times\n👉 Ko‘rsatkich yashil joyga kelganda olovdan oling|👉 Снимите, когда стрелка в зелёной зоне|👉 Take it off when the marker is in the green zone\n👉 Idishni yuving yoki keyingi mijozni chaqiring|👉 Помойте посуду или зовите следующего|👉 Wash the dish or call the next customer\n👉 Qabul qilishni bosing va ichimlikni tanlang|👉 Примите заказ и выберите напиток|👉 Accept the order and pick a drink".split("\n").map(x=>x.split("|")));
+let re,map={};
+function setLang(){const L=own.lang||"uz";tr=null;if(L==="uz")return;const i=L==="ru"?1:2;map={};W.forEach(w=>map[w[0]]=w[i]);
+const dn=new Intl.DisplayNames([L],{type:"region"});Object.keys(DATA).forEach(k=>{const code=[...k].slice(0,2).map(c=>String.fromCharCode(c.codePointAt(0)-127397)).join("");map[k.slice(k.indexOf(" ")+1)]=dn.of(code)});
+const keys=Object.keys(map).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));re=new RegExp("(?<![\\p{L}‘])("+keys.join("|")+")(?![\\p{L}‘])","gu");tr=t=>t.replace(re,m=>map[m])}
+const watch={childList:true,subtree:true,characterData:true};
+const mo=new MutationObserver(()=>translate());
+function translate(){if(!tr)return;mo.disconnect();[panel,hud].forEach(el=>{const w=document.createTreeWalker(el,4);let n;while(n=w.nextNode()){const v=tr(n.data);if(v!==n.data)n.data=v}el.querySelectorAll("input").forEach(x=>x.placeholder=tr(x.placeholder))});[panel,hud].forEach(el=>mo.observe(el,watch))}
+[panel,hud].forEach(el=>mo.observe(el,watch));
+function settings(){reset();order=null;guest.visible=false;glass.visible=false;screen("Sozlamalar");panel.insertAdjacentHTML("beforeend","<div>Til</div>");
+[["uz","O‘zbekcha"],["ru","Русский"],["en","English"]].forEach(([c,n])=>btn(n,()=>{own.lang=c;save();setLang();showOwned();settings()},(own.lang||"uz")===c?"go":""));
+panel.insertAdjacentHTML("beforeend","<br>");btn("Hamma narsani o‘chirish",()=>{screen("Pul, buyumlar va retseptlar o‘chadi. Ishonchingiz komilmi?");btn("Ha, o‘chirilsin",()=>{money=0;served=0;own={lang:own.lang};save();showOwned();paint();settings()},"go");btn("Yo‘q",settings)});btn("O‘rgatuvchi rejim",()=>{own.tut=0;save();customer()});btn("Mijozlarga qaytish",customer)}
+const gear=document.createElement("button");gear.textContent="⚙️";gear.style.cssText="position:absolute;top:4px;right:4px;background:var(--card)";gear.onclick=settings;box.appendChild(gear);
+setLang();
+customer();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
